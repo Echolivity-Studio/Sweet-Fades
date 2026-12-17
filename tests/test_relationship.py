@@ -35,7 +35,7 @@ def test_weights_total_one():
 
 def test_identical_fingerprints_score_one_hundred_and_are_symmetric():
     a = fingerprint("a", genre=["dub techno", "ambient"], timbre=[0.2, 0.8],
-                    energy=[0.3, 0.7], tempo=120)
+                    energy=[0.3, 0.7], rhythm=[0.2, 0.8], tempo=120)
     b = fingerprint("b", genre=["dub techno", "ambient"], timbre=[0.2, 0.8],
                     energy=[0.3, 0.7], tempo=120)
     ab = compare_fingerprints(a, b)
