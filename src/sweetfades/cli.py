@@ -17,7 +17,7 @@ def _read_fingerprint(path: str) -> Mapping[str, Any]:
     with Path(path).open(encoding="utf-8") as source:
         value = json.load(source)
     if not isinstance(value, Mapping):
-        raise ValueError(f"Fingerprint file must contain a JSON object: {path}")
+        raise TypeError(f"Fingerprint file must contain a JSON object: {path}")
     return value
 
 
@@ -70,7 +70,7 @@ def main() -> int:
                 result = RelationshipCache(args.cache).get_or_compare(track_a, track_b)
             else:
                 result = compare_fingerprints(track_a, track_b)
-    except (OSError, ValueError) as exc:
+    except (OSError, TypeError, ValueError) as exc:
         print(f"sweet-fades: error: {exc}", file=sys.stderr)
         return 2
 
