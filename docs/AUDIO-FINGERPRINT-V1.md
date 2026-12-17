@@ -20,10 +20,11 @@ Confidence values are provisional engineering priors, not calibrated probabiliti
 ## Input and runtime
 
 - PCM WAV, 8/16/24/32-bit integer, mono or multi-channel.
+- Compressed formats can be decoded through the optional FFmpeg adapter documented in [COMPRESSED-AUDIO.md](COMPRESSED-AUDIO.md).
 - Audio is downmixed to mono and resampled to 11,025 Hz (box-average downsampling for higher-rate input; linear interpolation for lower-rate input).
-- Source sample rate and analysis sample rate are recorded separately in the fingerprint provenance.
+- Source sample rate and analysis sample rate are recorded separately in the fingerprint provenance. For FFmpeg-decoded inputs, the recorded source rate is the decoded PCM rate supplied to the feature extractor.
 - NumPy performs vectorized decoding, resampling, spectral analysis and statistics.
-- Compressed formats such as Opus/FLAC/MP3 require a separate decoder integration and are not silently accepted.
+- Compressed formats such as Opus/FLAC/MP3 require FFmpeg to be installed; they are not silently accepted when the decoder is unavailable.
 
 ## Versioning
 
