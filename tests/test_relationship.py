@@ -85,7 +85,7 @@ def test_low_confidence_status():
     a = fingerprint("a", genre=["ambient"], timbre=[0.2, 0.8],
                     energy=[0.2, 0.8], rhythm=[0.1, 0.9], tempo=120, confidence=0.7)
     b = fingerprint("b", genre=["ambient"], timbre=[0.2, 0.8],
-                    energy=[0.2, 0.8], tempo=120, confidence=0.7)
+                    energy=[0.2, 0.8], rhythm=[0.1, 0.9], tempo=120, confidence=0.7)
     result = compare_fingerprints(a, b)
     assert result["status"] == "low_confidence"
 
