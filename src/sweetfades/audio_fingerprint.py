@@ -5,6 +5,7 @@ key, or section classifiers, and their confidence values are provisional.
 """
 from __future__ import annotations
 
+import itertools
 import wave
 from pathlib import Path
 from typing import Any
@@ -85,7 +86,7 @@ def _spectral_profile(samples: np.ndarray, sample_rate: int) -> list[float]:
     frequencies = np.fft.rfftfreq(frame_size, 1.0 / sample_rate)
     edges = np.geomspace(40.0, sample_rate / 2.0, 33)
     bands = []
-    for low, high in zip(edges[:-1], edges[1:]):
+    for low, high in itertools.pairwise(edges):
         selected = power[(frequencies >= low) & (frequencies < high)]
         bands.append(float(np.mean(selected)) if selected.size else 0.0)
     profile = np.asarray(bands, dtype=np.float64)
