@@ -126,3 +126,31 @@ def test_classification_boundaries():
     assert classify_relationship(65) == "related"
     assert classify_relationship(45) == "loosely_related"
     assert classify_relationship(44.99) == "dissimilar"
+
+
+
+def test_different_method_versions_are_compared_symmetrically():
+    a = fingerprint("a", genre=["ambient"])
+    b = fingerprint("b", genre=["ambient"])
+    a["dimensions"]["genre_style"]["method"] = "tags-v1"
+    b["dimensions"]["genre_style"]["method"] = "embedding-v2"
+    assert compare_fingerprints(a, b) == compare_fingerprints(b, a)
+    assert compare_fingerprints(a, b)["dimensions"]["genre_style"]["confidence"] == pytest.approx(0.8)
+
+
+def test_mismatched_feature_types_are_rejected():
+    a = fingerprint("a", genre=["ambient"])
+    b = fingerprint("b", genre=[0.1, 0.9])
+    with pytest.raises(ValueError, match="Unsupported or mismatched"):
+        compare_fingerprints(a, b)
+
+
+def test_top_related_uses_candidate_id_for_ties_when_base_sorts_last():
+    base = fingerprint("z-base", genre=["ambient"], timbre=[0.2, 0.8],
+                       energy=[0.2, 0.8], tempo=120)
+    candidate_b = fingerprint("b", genre=["ambient"], timbre=[0.2, 0.8],
+                              energy=[0.2, 0.8], tempo=120)
+    candidate_a = fingerprint("a", genre=["ambient"], timbre=[0.2, 0.8],
+                              energy=[0.2, 0.8], tempo=120)
+    result = top_related(base, [candidate_b, candidate_a])
+    assert [item["track_a"] for item in result] == ["a", "b"]
