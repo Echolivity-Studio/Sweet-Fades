@@ -96,7 +96,7 @@ def _dimension_result(left: Mapping[str, Any], right: Mapping[str, Any],
     return {
         "similarity": similarity,
         "confidence": confidence,
-        "method": str(method_a) if method_a == method_b else f"{method_a}|{method_b}",
+        "method": str(method_a) if method_a == method_b else "|".join(sorted((str(method_a), str(method_b)))),
         "available": True,
     }
 
