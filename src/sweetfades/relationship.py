@@ -38,6 +38,7 @@ def _vector_similarity(left: Any, right: Any, dimension: str) -> float:
         if (isinstance(left, bool) or isinstance(right, bool)
                 or not isinstance(left, (int, float))
                 or not isinstance(right, (int, float))
+                or not math.isfinite(float(left)) or not math.isfinite(float(right))
                 or left <= 0 or right <= 0):
             raise ValueError("Tempo features must be positive BPM numbers.")
         octave_distance = abs(math.log2(float(left) / float(right)))
@@ -48,6 +49,8 @@ def _vector_similarity(left: Any, right: Any, dimension: str) -> float:
         left_strings = all(isinstance(item, str) for item in left)
         right_strings = all(isinstance(item, str) for item in right)
         if left_strings and right_strings:
+            if not left or not right:
+                raise ValueError(f"{dimension} categorical features cannot be empty.")
             a_set, b_set = set(left), set(right)
             union = a_set | b_set
             return 1.0 if not union else len(a_set & b_set) / len(union)
@@ -80,6 +83,8 @@ def _dimension_result(left: Mapping[str, Any], right: Mapping[str, Any],
         raise ValueError(f"{dimension} fingerprint entries must be objects.")
     confidence_a = _validate_unit(a.get("confidence"), f"{dimension}.confidence")
     confidence_b = _validate_unit(b.get("confidence"), f"{dimension}.confidence")
+    if not isinstance(a.get("available", True), bool) or not isinstance(b.get("available", True), bool):
+        raise ValueError(f"{dimension}.available must be a boolean.")
     if not a.get("available", True) or not b.get("available", True):
         return None
     confidence = min(confidence_a, confidence_b)
@@ -89,6 +94,8 @@ def _dimension_result(left: Mapping[str, Any], right: Mapping[str, Any],
         return None
     similarity = _vector_similarity(a["features"], b["features"], dimension)
     method_a, method_b = a.get("method", "unspecified"), b.get("method", "unspecified")
+    if not isinstance(method_a, str) or not method_a or not isinstance(method_b, str) or not method_b:
+        raise ValueError(f"{dimension}.method must be a non-empty string.")
     if method_a != method_b:
         confidence *= 0.8
     return {
