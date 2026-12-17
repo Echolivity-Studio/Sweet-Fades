@@ -8,13 +8,14 @@ from sweetfades.relationship import (
 )
 
 
-def fingerprint(track_id, *, genre=None, timbre=None, energy=None, tempo=None,
+def fingerprint(track_id, *, genre=None, timbre=None, energy=None, rhythm=None, tempo=None,
                 confidence=1.0):
     dimensions = {}
     for name, features in {
         "genre_style": genre,
         "timbre": timbre,
         "energy": energy,
+        "rhythm": rhythm,
         "tempo": tempo,
     }.items():
         if features is not None:
@@ -45,8 +46,8 @@ def test_identical_fingerprints_score_one_hundred_and_are_symmetric():
 
 
 def test_numeric_feature_similarity_is_bounded_and_weighted():
-    a = fingerprint("a", timbre=[0.0, 1.0], energy=[0.0, 1.0])
-    b = fingerprint("b", timbre=[1.0, 0.0], energy=[0.0, 1.0])
+    a = fingerprint("a", genre=["ambient"], timbre=[0.0, 1.0], energy=[0.0, 1.0])
+    b = fingerprint("b", genre=["ambient"], timbre=[1.0, 0.0], energy=[0.0, 1.0])
     result = compare_fingerprints(a, b)
     assert result["dimensions"]["timbre"]["similarity"] == 0
     assert result["dimensions"]["energy"]["similarity"] == 1
@@ -82,7 +83,7 @@ def test_insufficient_coverage_returns_no_numeric_score():
 
 def test_low_confidence_status():
     a = fingerprint("a", genre=["ambient"], timbre=[0.2, 0.8],
-                    energy=[0.2, 0.8], tempo=120, confidence=0.7)
+                    energy=[0.2, 0.8], rhythm=[0.1, 0.9], tempo=120, confidence=0.7)
     b = fingerprint("b", genre=["ambient"], timbre=[0.2, 0.8],
                     energy=[0.2, 0.8], tempo=120, confidence=0.7)
     result = compare_fingerprints(a, b)
