@@ -36,6 +36,8 @@ def test_fingerprint_extracts_real_audio_dimensions(tmp_path):
     assert len(result["dimensions"]["rhythm"]["features"]) == 8
     assert result["dimensions"]["tempo"]["features"] > 0
     assert result["source"]["duration_seconds"] == 8.0
+    assert result["source"]["sample_rate_hz"] == sample_rate
+    assert result["source"]["analysis_sample_rate_hz"] == sample_rate
 
 
 def test_fingerprint_is_deterministic(tmp_path):
