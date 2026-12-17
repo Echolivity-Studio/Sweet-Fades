@@ -69,3 +69,16 @@ def test_fingerprint_schema_is_valid_json_and_allows_extractor_metadata():
     assert {"track_id", "fingerprint_version", "dimensions", "source", "extractor"} <= set(
         schema["properties"]
     )
+
+
+def test_high_sample_rate_is_downsampled_and_source_rate_is_preserved(tmp_path):
+    source_rate = 44100
+    time = np.arange(source_rate * 2) / source_rate
+    path = tmp_path / "high-rate.wav"
+    write_pcm(path, 0.25 * np.sin(2 * np.pi * 440 * time), sample_rate=source_rate)
+
+    result = fingerprint_wav(path, track_id="high-rate")
+
+    assert result["source"]["sample_rate_hz"] == source_rate
+    assert result["source"]["analysis_sample_rate_hz"] == 11025
+    assert result["source"]["duration_seconds"] == 2.0
