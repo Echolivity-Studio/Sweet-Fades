@@ -19,6 +19,25 @@
         "harmony": {"oneOf": [{"$ref": "#/$defs/categorical"}, {"$ref": "#/$defs/numeric"}]},
         "structure": {"oneOf": [{"$ref": "#/$defs/categorical"}, {"$ref": "#/$defs/numeric"}]}
       },
+      "source": {
+        "type": "object",
+        "required": ["filename", "sample_rate_hz", "duration_seconds"],
+        "properties": {
+          "filename": {"type": "string", "minLength": 1},
+          "sample_rate_hz": {"type": "integer", "minimum": 1},
+          "duration_seconds": {"type": "number", "exclusiveMinimum": 0}
+        },
+        "additionalProperties": false
+      },
+      "extractor": {
+        "type": "object",
+        "required": ["method", "notes"],
+        "properties": {
+          "method": {"type": "string", "minLength": 1},
+          "notes": {"type": "array", "items": {"type": "string"}}
+        },
+        "additionalProperties": false
+      },
       "additionalProperties": false
     }
   },
