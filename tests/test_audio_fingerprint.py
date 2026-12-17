@@ -1,4 +1,6 @@
+import json
 import wave
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -56,3 +58,12 @@ def test_fingerprint_requires_track_id(tmp_path):
     write_pcm(path, np.zeros(11025, dtype=np.float32))
     with pytest.raises(ValueError, match="track_id"):
         fingerprint_wav(path, track_id=" ")
+
+
+def test_fingerprint_schema_is_valid_json_and_allows_extractor_metadata():
+    schema_path = Path(__file__).parents[1] / "schemas" / "fingerprint-v1.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert schema["type"] == "object"
+    assert {"track_id", "fingerprint_version", "dimensions", "source", "extractor"} <= set(
+        schema["properties"]
+    )
