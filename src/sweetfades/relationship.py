@@ -163,12 +163,12 @@ def top_related(track: Mapping[str, Any], candidates: Iterable[Mapping[str, Any]
     """Score candidate tracks on demand and return the highest relationships."""
     if isinstance(limit, bool) or limit < 1:
         raise ValueError("limit must be a positive integer.")
-    results = []
+    ranked: list[tuple[float, str, dict[str, Any]]] = []
     for candidate in candidates:
         if candidate.get("track_id") == track.get("track_id"):
             continue
         result = compare_fingerprints(track, candidate)
         if result["status"] != "insufficient_data":
-            results.append(result)
-    results.sort(key=lambda item: (-item["relationship_score"], item["track_b"]))
-    return results[:limit]
+            ranked.append((result["relationship_score"], str(candidate["track_id"]), result))
+    ranked.sort(key=lambda item: (-item[0], item[1]))
+    return [item[2] for item in ranked[:limit]]
