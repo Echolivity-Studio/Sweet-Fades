@@ -44,33 +44,31 @@ def _vector_similarity(left: Any, right: Any, dimension: str) -> float:
         octave_distance = min(octave_distance % 1.0, 1.0 - (octave_distance % 1.0))
         return math.exp(-4.0 * octave_distance)
 
-    if isinstance(left, (int, float)) and not isinstance(left, bool):
-        a = [_validate_unit(left, f"{dimension}.features")]
-    elif isinstance(left, list):
-        a = [_validate_unit(item, f"{dimension}.features") for item in left]
-    else:
-        a = None
+    if isinstance(left, list) and isinstance(right, list):
+        left_strings = all(isinstance(item, str) for item in left)
+        right_strings = all(isinstance(item, str) for item in right)
+        if left_strings and right_strings:
+            a_set, b_set = set(left), set(right)
+            union = a_set | b_set
+            return 1.0 if not union else len(a_set & b_set) / len(union)
 
-    if isinstance(right, (int, float)) and not isinstance(right, bool):
-        b = [_validate_unit(right, f"{dimension}.features")]
-    elif isinstance(right, list):
-        b = [_validate_unit(item, f"{dimension}.features") for item in right]
-    else:
-        b = None
+    def numeric_vector(value: Any) -> list[float] | None:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)):
+            return [_validate_unit(value, f"{dimension}.features")]
+        if isinstance(value, list) and all(
+            isinstance(item, (int, float)) and not isinstance(item, bool) for item in value
+        ):
+            return [_validate_unit(item, f"{dimension}.features") for item in value]
+        return None
 
+    a, b = numeric_vector(left), numeric_vector(right)
     if a is not None and b is not None:
         if len(a) != len(b) or not a:
             raise ValueError(f"{dimension} numeric feature vectors must have equal non-zero length.")
         return max(0.0, 1.0 - math.fsum(abs(x - y) for x, y in zip(a, b)) / len(a))
-
-    if isinstance(left, list) and isinstance(right, list):
-        if not all(isinstance(item, str) for item in left + right):
-            raise ValueError(f"{dimension} categorical features must be strings.")
-        a_set, b_set = set(left), set(right)
-        union = a_set | b_set
-        return 1.0 if not union else len(a_set & b_set) / len(union)
-
-    raise ValueError(f"Unsupported feature representation for {dimension}.")
+    raise ValueError(f"Unsupported or mismatched feature representation for {dimension}.")
 
 
 def _dimension_result(left: Mapping[str, Any], right: Mapping[str, Any],
@@ -161,7 +159,7 @@ def compare_fingerprints(track_a: Mapping[str, Any],
 def top_related(track: Mapping[str, Any], candidates: Iterable[Mapping[str, Any]],
                 *, limit: int = 10) -> list[dict[str, Any]]:
     """Score candidate tracks on demand and return the highest relationships."""
-    if isinstance(limit, bool) or limit < 1:
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
         raise ValueError("limit must be a positive integer.")
     ranked: list[tuple[float, str, dict[str, Any]]] = []
     for candidate in candidates:
