@@ -55,6 +55,12 @@ def test_compare_cli_uses_optional_sqlite_cache(tmp_path, monkeypatch, capsys):
                 "method": "dsp-v1",
                 "available": True,
             },
+            "tempo": {
+                "features": 120,
+                "confidence": 1.0,
+                "method": "dsp-v1",
+                "available": True,
+            },
         },
     }
     path_a, path_b = tmp_path / "a.json", tmp_path / "b.json"
