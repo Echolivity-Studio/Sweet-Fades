@@ -5,7 +5,6 @@ key, or section classifiers, and their confidence values are provisional.
 """
 from __future__ import annotations
 
-import math
 import wave
 from pathlib import Path
 from typing import Any
