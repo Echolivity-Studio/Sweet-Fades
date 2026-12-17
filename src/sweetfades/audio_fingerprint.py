@@ -118,7 +118,8 @@ def _rhythm_and_tempo(rms: np.ndarray) -> tuple[list[float], float | None, float
     onset = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
     onset = onset - float(np.mean(onset))
     norm = float(np.linalg.norm(onset))
-    if norm <= 1e-10:
+    signal_norm = float(np.linalg.norm(rms))
+    if norm <= max(1e-8, signal_norm * 1e-5):
         return [], None, 0.0
     onset /= norm
     lags = np.arange(3, 11)
