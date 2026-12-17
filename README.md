@@ -31,6 +31,8 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 sweet-fades analyze "C:\Music\example.wav" --pretty
+sweet-fades fingerprint "C:\Music\example.opus" --track-id "library:track-001" --pretty
+sweet-fades compare "track-a.json" "track-b.json" --cache ".\sweet-fades.sqlite" --pretty
 pytest
 ```
 
