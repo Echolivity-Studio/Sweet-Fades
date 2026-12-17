@@ -1,5 +1,51 @@
 # Sweet Fades
 
-Adaptive, programme-aware transitions for foobar2000.
+Adaptive, music-aware transitions for foobar2000.
 
-The initial implementation is being developed on `feature/r0.1-analysis-engine`. The default branch contains only this repository bootstrap; no feature work is committed here.
+**Status:** R0.1 — analysis foundation (prototype)
+
+Sweet Fades is designed as two cooperating pieces:
+
+1. **Analysis engine** — a standalone process that analyses audio and emits versioned JSON metadata.
+2. **foobar2000 component** — a native C++20 x64 component that will request analysis results and eventually schedule adaptive transitions.
+
+R0.1 establishes the external engine contract and a deliberately small WAV analysis prototype. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
+
+## R0.1 capabilities
+
+- Read uncompressed PCM WAV files (8/16/24/32-bit integer PCM).
+- Produce duration, sample peak, windowed RMS levels and candidate silence regions.
+- Emit deterministic, versioned JSON.
+- Run without modifying audio files or foobar2000 playlists.
+
+Float WAV, compressed formats, EBU R128/BS.1770 loudness, intro/outro classification, transition scoring and playback integration are future work.
+
+## Quick start (Windows PowerShell)
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+sweet-fades analyze "C:\Music\example.wav" --pretty
+pytest
+```
+
+## Project layout
+
+- `src/sweetfades/` — external analysis engine and CLI
+- `schemas/` — stable JSON contract for the future native component
+- `docs/ARCHITECTURE.md` — component boundaries and IPC plan
+- `docs/R0.1.md` — scope, acceptance criteria and known limits
+- `tests/` — deterministic unit tests
+
+## Design rules
+
+- Analysis must never alter source media.
+- The foobar2000 component must remain responsive; no long-running analysis on the playback thread.
+- Missing or stale analysis must degrade to ordinary gapless playback, never a broken transition.
+- The engine protocol is versioned and validated.
+- No network service, cloud dependency, telemetry or account is required.
+
+## License
+
+MIT. Not affiliated with foobar2000 or Plex.
