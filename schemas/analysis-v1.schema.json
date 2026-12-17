@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echolivity.dev/sweet-fades/schemas/analysis-v1.schema.json",
+  "title": "Sweet Fades Analysis Result v1",
+  "type": "object",
+  "required": ["schema_version", "analysis_version", "source", "audio", "measurements", "silence"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "analysis_version": {"type": "string"},
+    "source": {"type": "object", "required": ["path"],
+      "properties": {"path": {"type": "string"}}, "additionalProperties": false},
+    "audio": {"type": "object",
+      "required": ["duration_seconds", "sample_rate_hz", "channels", "sample_format"],
+      "properties": {
+        "duration_seconds": {"type": "number", "minimum": 0},
+        "sample_rate_hz": {"type": "integer", "minimum": 1},
+        "channels": {"type": "integer", "minimum": 1},
+        "sample_format": {"type": "string"}
+      }, "additionalProperties": false},
+    "measurements": {"type": "object",
+      "required": ["sample_peak_dbfs", "window_seconds", "window_rms_dbfs"],
+      "properties": {
+        "sample_peak_dbfs": {"type": "number", "maximum": 0},
+        "window_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "window_rms_dbfs": {"type": "array", "items": {"type": "number", "maximum": 0}}
+      }, "additionalProperties": false},
+    "silence": {"type": "object",
+      "required": ["threshold_dbfs", "minimum_duration_seconds", "regions"],
+      "properties": {
+        "threshold_dbfs": {"type": "number", "maximum": 0},
+        "minimum_duration_seconds": {"type": "number", "minimum": 0},
+        "regions": {"type": "array", "items": {"type": "object",
+          "required": ["start_seconds", "end_seconds"],
+          "properties": {"start_seconds": {"type": "number", "minimum": 0},
+                         "end_seconds": {"type": "number", "minimum": 0}},
+          "additionalProperties": false}}
+      }, "additionalProperties": false}
+  }, "additionalProperties": false
+}
