@@ -26,7 +26,7 @@ USABLE_COVERAGE = 0.75
 
 def _validate_unit(value: Any, label: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{label} must be a number between 0 and 1.")
+        raise TypeError(f"{label} must be numeric.")
     result = float(value)
     if not math.isfinite(result) or not 0.0 <= result <= 1.0:
         raise ValueError(f"{label} must be a finite number between 0 and 1.")
@@ -80,11 +80,11 @@ def _dimension_result(left: Mapping[str, Any], right: Mapping[str, Any],
         return None
     a, b = left[dimension], right[dimension]
     if not isinstance(a, Mapping) or not isinstance(b, Mapping):
-        raise ValueError(f"{dimension} fingerprint entries must be objects.")
+        raise TypeError(f"{dimension} fingerprint entries must be objects.")
     confidence_a = _validate_unit(a.get("confidence"), f"{dimension}.confidence")
     confidence_b = _validate_unit(b.get("confidence"), f"{dimension}.confidence")
     if not isinstance(a.get("available", True), bool) or not isinstance(b.get("available", True), bool):
-        raise ValueError(f"{dimension}.available must be a boolean.")
+        raise TypeError(f"{dimension}.available must be a boolean.")
     if not a.get("available", True) or not b.get("available", True):
         return None
     confidence = min(confidence_a, confidence_b)
@@ -129,7 +129,7 @@ def compare_fingerprints(track_a: Mapping[str, Any],
     dimensions_a = track_a.get("dimensions", {})
     dimensions_b = track_b.get("dimensions", {})
     if not isinstance(dimensions_a, Mapping) or not isinstance(dimensions_b, Mapping):
-        raise ValueError("Fingerprint dimensions must be objects.")
+        raise TypeError("Fingerprint dimensions must be objects.")
 
     results: dict[str, Any] = {}
     weighted_scores: list[float] = []
