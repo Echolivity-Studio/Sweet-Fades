@@ -14,6 +14,7 @@ R0.1 established the external engine contract; R0.3 added weighted track relatio
 ## Current capabilities
 
 - Read uncompressed PCM WAV files (8/16/24/32-bit integer PCM).
+- Optionally decode Opus, FLAC, MP3 and other FFmpeg-supported formats through an external FFmpeg executable.
 - Produce duration, sample peak, windowed RMS levels and candidate silence regions.
 - Emit deterministic, versioned JSON.
 - Extract a baseline audio fingerprint: 32-band spectral profile, RMS energy profile, onset-envelope rhythm profile and coarse tempo estimate.
@@ -21,7 +22,7 @@ R0.1 established the external engine contract; R0.3 added weighted track relatio
 - Cache pairwise relationship results in SQLite and retrieve cached top-K related tracks.
 - Run without modifying audio files or foobar2000 playlists.
 
-Float WAV and compressed formats (including Opus), EBU R128/BS.1770 loudness, reliable beat grids, genre/mood/key/structure recognition, intro/outro classification, directional transition scoring and playback integration are future work. The current tempo and timbre descriptors are baselines, not perceptually validated classifiers.
+Float WAV, EBU R128/BS.1770 loudness, reliable beat grids, genre/mood/key/structure recognition, intro/outro classification, directional transition scoring and playback integration are future work. The current tempo and timbre descriptors are baselines, not perceptually validated classifiers.
 
 ## Quick start (Windows PowerShell)
 
@@ -40,6 +41,7 @@ pytest
 - `docs/ARCHITECTURE.md` — component boundaries and IPC plan
 - `docs/R0.1.md` — initial scope, acceptance criteria and known limits
 - `docs/AUDIO-FINGERPRINT-V1.md` — current audio feature definitions and limitations
+- `docs/COMPRESSED-AUDIO.md` — optional FFmpeg decoding for compressed formats
 - `docs/RELATIONSHIP-ENGINE-V1.md` — weighted relationship model
 - `tests/` — deterministic unit tests
 
