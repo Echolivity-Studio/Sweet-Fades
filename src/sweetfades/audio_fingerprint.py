@@ -39,7 +39,7 @@ def _decode_pcm(raw: bytes, width: int) -> np.ndarray:
     raise ValueError(f"Unsupported PCM sample width: {width} bytes.")
 
 
-def _read_mono(path: str | Path) -> tuple[np.ndarray, int]:
+def _read_mono(path: str | Path) -> tuple[np.ndarray, int, int]:
     try:
         with wave.open(str(path), "rb") as wav:
             channels = wav.getnchannels()
@@ -53,18 +53,27 @@ def _read_mono(path: str | Path) -> tuple[np.ndarray, int]:
     except wave.Error as exc:
         raise ValueError(f"Unable to read WAV file: {exc}") from exc
 
+    source_sample_rate = sample_rate
     samples = _decode_pcm(raw, width)
     usable = samples.size - samples.size % channels
     if usable == 0:
         raise ValueError("WAV file contains no audio samples.")
     mono = samples[:usable].reshape(-1, channels).mean(axis=1, dtype=np.float64)
-    if sample_rate != TARGET_SAMPLE_RATE:
+    if sample_rate > TARGET_SAMPLE_RATE:
+        output_length = max(1, round(mono.size * TARGET_SAMPLE_RATE / sample_rate))
+        boundaries = np.linspace(0, mono.size, output_length + 1, dtype=np.int64)
+        cumulative = np.concatenate(([0.0], np.cumsum(mono, dtype=np.float64)))
+        starts, ends = boundaries[:-1], boundaries[1:]
+        counts = np.maximum(1, ends - starts)
+        mono = (cumulative[ends] - cumulative[starts]) / counts
+        sample_rate = TARGET_SAMPLE_RATE
+    elif sample_rate < TARGET_SAMPLE_RATE:
         output_length = max(1, round(mono.size * TARGET_SAMPLE_RATE / sample_rate))
         old_positions = np.arange(mono.size, dtype=np.float64)
         new_positions = np.arange(output_length, dtype=np.float64) * sample_rate / TARGET_SAMPLE_RATE
         mono = np.interp(new_positions, old_positions, mono)
         sample_rate = TARGET_SAMPLE_RATE
-    return np.asarray(mono, dtype=np.float32), sample_rate
+    return np.asarray(mono, dtype=np.float32), sample_rate, source_sample_rate
 
 
 def _normalise(values: np.ndarray) -> list[float]:
@@ -138,7 +147,7 @@ def fingerprint_wav(path: str | Path, *, track_id: str) -> dict[str, Any]:
     """Extract a provisional, audio-derived fingerprint from a PCM WAV file."""
     if not isinstance(track_id, str) or not track_id.strip():
         raise ValueError("track_id must be a non-empty string.")
-    samples, sample_rate = _read_mono(path)
+    samples, sample_rate, source_sample_rate = _read_mono(path)
     if samples.size < sample_rate:
         raise ValueError("At least one second of audio is required for fingerprinting.")
     energy, rms = _energy_profile(samples, sample_rate)
@@ -166,7 +175,8 @@ def fingerprint_wav(path: str | Path, *, track_id: str) -> dict[str, Any]:
         "dimensions": dimensions,
         "source": {
             "filename": Path(path).name,
-            "sample_rate_hz": sample_rate,
+            "sample_rate_hz": source_sample_rate,
+            "analysis_sample_rate_hz": sample_rate,
             "duration_seconds": round(samples.size / sample_rate, 3),
         },
         "extractor": {
