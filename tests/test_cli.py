@@ -1,3 +1,4 @@
+import json
 import sys
 import wave
 
@@ -24,3 +25,51 @@ def test_fingerprint_cli_emits_json(tmp_path, monkeypatch, capsys):
     )
     assert main() == 0
     assert '"track_id": "cli-track"' in capsys.readouterr().out
+
+
+def test_compare_cli_uses_optional_sqlite_cache(tmp_path, monkeypatch, capsys):
+    fingerprint = {
+        "fingerprint_version": "test-v1",
+        "dimensions": {
+            "genre_style": {
+                "features": ["ambient"],
+                "confidence": 1.0,
+                "method": "tags-v1",
+                "available": True,
+            },
+            "timbre": {
+                "features": [0.2, 0.8],
+                "confidence": 1.0,
+                "method": "dsp-v1",
+                "available": True,
+            },
+            "energy": {
+                "features": [0.3, 0.7],
+                "confidence": 1.0,
+                "method": "dsp-v1",
+                "available": True,
+            },
+            "rhythm": {
+                "features": [0.1, 0.9],
+                "confidence": 1.0,
+                "method": "dsp-v1",
+                "available": True,
+            },
+        },
+    }
+    path_a, path_b = tmp_path / "a.json", tmp_path / "b.json"
+    path_a.write_text(json.dumps({"track_id": "a", **fingerprint}), encoding="utf-8")
+    path_b.write_text(json.dumps({"track_id": "b", **fingerprint}), encoding="utf-8")
+    cache_path = tmp_path / "relationships.sqlite"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["sweet-fades", "compare", str(path_a), str(path_b),
+         "--cache", str(cache_path)],
+    )
+
+    assert main() == 0
+    output = json.loads(capsys.readouterr().out)
+    assert output["relationship_score"] == 100
+    assert output["status"] == "usable"
+    assert cache_path.exists()
