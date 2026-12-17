@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from sweetfades.analyzer import analyze_wav
-from sweetfades.audio_fingerprint import fingerprint_wav
+from sweetfades.media import fingerprint_media
 from sweetfades.relationship import compare_fingerprints
 from sweetfades.relationship_cache import RelationshipCache
 
@@ -37,7 +37,7 @@ def main() -> int:
 
     fingerprint = sub.add_parser(
         "fingerprint",
-        help="Extract an audio-derived fingerprint from a PCM WAV file",
+        help="Extract an audio-derived fingerprint from WAV or FFmpeg-supported media",
     )
     fingerprint.add_argument("file")
     fingerprint.add_argument("--track-id", required=True)
@@ -62,7 +62,7 @@ def main() -> int:
                 minimum_silence_seconds=args.minimum_silence,
             )
         elif args.command == "fingerprint":
-            result = fingerprint_wav(args.file, track_id=args.track_id)
+            result = fingerprint_media(args.file, track_id=args.track_id)
         else:
             track_a = _read_fingerprint(args.fingerprint_a)
             track_b = _read_fingerprint(args.fingerprint_b)
