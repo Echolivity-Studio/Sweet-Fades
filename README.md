@@ -2,23 +2,26 @@
 
 Adaptive, music-aware transitions for foobar2000.
 
-**Status:** R0.1 — analysis foundation (prototype)
+**Status:** R0.4 — relationship engine and first audio fingerprint extractor (prototype)
 
 Sweet Fades is designed as two cooperating pieces:
 
 1. **Analysis engine** — a standalone process that analyses audio and emits versioned JSON metadata.
 2. **foobar2000 component** — a native C++20 x64 component that will request analysis results and eventually schedule adaptive transitions.
 
-R0.1 establishes the external engine contract and a deliberately small WAV analysis prototype. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
+R0.1 established the external engine contract; R0.3 added weighted track relationships and a version-aware SQLite cache; R0.4 adds the first audio-derived fingerprint extractor. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
 
 ## R0.1 capabilities
 
 - Read uncompressed PCM WAV files (8/16/24/32-bit integer PCM).
 - Produce duration, sample peak, windowed RMS levels and candidate silence regions.
 - Emit deterministic, versioned JSON.
+- Extract a baseline audio fingerprint: 32-band spectral profile, RMS energy profile, onset-envelope rhythm profile and coarse tempo estimate.
+- Compare fingerprints using weighted, confidence-aware relationship scoring.
+- Cache pairwise relationship results in SQLite and retrieve cached top-K related tracks.
 - Run without modifying audio files or foobar2000 playlists.
 
-Float WAV, compressed formats, EBU R128/BS.1770 loudness, intro/outro classification, transition scoring and playback integration are future work.
+Float WAV and compressed formats (including Opus), EBU R128/BS.1770 loudness, reliable beat grids, genre/mood/key/structure recognition, intro/outro classification, directional transition scoring and playback integration are future work. The current tempo and timbre descriptors are baselines, not perceptually validated classifiers.
 
 ## Quick start (Windows PowerShell)
 
