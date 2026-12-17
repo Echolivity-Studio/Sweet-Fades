@@ -11,7 +11,7 @@ Sweet Fades is designed as two cooperating pieces:
 
 R0.1 established the external engine contract; R0.3 added weighted track relationships and a version-aware SQLite cache; R0.4 adds the first audio-derived fingerprint extractor. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
 
-## R0.1 capabilities
+## Current capabilities
 
 - Read uncompressed PCM WAV files (8/16/24/32-bit integer PCM).
 - Produce duration, sample peak, windowed RMS levels and candidate silence regions.
@@ -38,7 +38,9 @@ pytest
 - `src/sweetfades/` — external analysis engine and CLI
 - `schemas/` — stable JSON contract for the future native component
 - `docs/ARCHITECTURE.md` — component boundaries and IPC plan
-- `docs/R0.1.md` — scope, acceptance criteria and known limits
+- `docs/R0.1.md` — initial scope, acceptance criteria and known limits
+- `docs/AUDIO-FINGERPRINT-V1.md` — current audio feature definitions and limitations
+- `docs/RELATIONSHIP-ENGINE-V1.md` — weighted relationship model
 - `tests/` — deterministic unit tests
 
 ## Design rules
