@@ -1,3 +1,5 @@
+import pytest
+
 from sweetfades.relationship import compare_fingerprints
 from sweetfades.relationship_cache import RelationshipCache
 
@@ -72,3 +74,26 @@ def test_clear_model_removes_only_requested_model(tmp_path):
     cache.put(a, b, result)
     assert cache.clear_model("relationship-v1") == 1
     assert cache.get(a, b) is None
+
+
+def test_cached_top_related_returns_ranked_results_and_reuses_rows(tmp_path):
+    cache = RelationshipCache(tmp_path / "relationships.sqlite")
+    base = make_track("base")
+    close = make_track("close")
+    distant = make_track("distant")
+    distant["dimensions"]["genre_style"]["features"] = ["metal"]
+    first = cache.top_related(base, [distant, close], limit=2)
+    second = cache.top_related(base, [close, distant], limit=2)
+    assert [item["track_b"] for item in first] == ["close", "distant"]
+    assert first == second
+    with cache._connect() as connection:
+        count = connection.execute(
+            "SELECT COUNT(*) FROM relationship_cache"
+        ).fetchone()[0]
+    assert count == 2
+
+
+def test_cached_top_related_rejects_invalid_limit(tmp_path):
+    cache = RelationshipCache(tmp_path / "relationships.sqlite")
+    with pytest.raises(ValueError, match="positive integer"):
+        cache.top_related(make_track("a"), [make_track("b")], limit=0)
