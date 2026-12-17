@@ -23,10 +23,11 @@
     },
     "source": {
       "type": "object",
-      "required": ["filename", "sample_rate_hz", "duration_seconds"],
+      "required": ["filename", "sample_rate_hz", "analysis_sample_rate_hz", "duration_seconds"],
       "properties": {
         "filename": {"type": "string", "minLength": 1},
         "sample_rate_hz": {"type": "integer", "minimum": 1},
+        "analysis_sample_rate_hz": {"type": "integer", "minimum": 1},
         "duration_seconds": {"type": "number", "exclusiveMinimum": 0}
       },
       "additionalProperties": false
