@@ -65,7 +65,9 @@ def test_missing_dimensions_are_not_zero_similarity():
     b = fingerprint("b", genre=["ambient"], timbre=[0.1, 0.9])
     result = compare_fingerprints(a, b)
     assert "timbre" not in result["dimensions"]
-    assert result["relationship_score"] == 100
+    assert result["status"] == "insufficient_data"
+    assert "relationship_score" not in result
+    assert result["dimensions"]["genre_style"]["similarity"] == 1
     assert result["coverage"] == pytest.approx(0.2)
 
 
@@ -80,9 +82,9 @@ def test_insufficient_coverage_returns_no_numeric_score():
 
 def test_low_confidence_status():
     a = fingerprint("a", genre=["ambient"], timbre=[0.2, 0.8],
-                    confidence=0.7)
+                    energy=[0.2, 0.8], tempo=120, confidence=0.7)
     b = fingerprint("b", genre=["ambient"], timbre=[0.2, 0.8],
-                    confidence=0.7)
+                    energy=[0.2, 0.8], tempo=120, confidence=0.7)
     result = compare_fingerprints(a, b)
     assert result["status"] == "low_confidence"
 
