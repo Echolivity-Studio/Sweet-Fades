@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://echolivity.dev/sweet-fades/schemas/fingerprint-v1.schema.json",
+  "title": "Sweet Fades Track Fingerprint v1",
+  "type": "object",
+  "required": ["track_id", "fingerprint_version", "dimensions"],
+  "properties": {
+    "track_id": {"type": "string", "minLength": 1},
+    "fingerprint_version": {"type": "string", "minLength": 1},
+    "dimensions": {
+      "type": "object",
+      "properties": {
+        "genre_style": {"$ref": "#/$defs/categorical"},
+        "timbre": {"$ref": "#/$defs/numeric"},
+        "energy": {"$ref": "#/$defs/numeric"},
+        "rhythm": {"$ref": "#/$defs/numeric"},
+        "mood": {"$ref": "#/$defs/numeric"},
+        "tempo": {"$ref": "#/$defs/tempo"},
+        "harmony": {"oneOf": [{"$ref": "#/$defs/categorical"}, {"$ref": "#/$defs/numeric"}]},
+        "structure": {"oneOf": [{"$ref": "#/$defs/categorical"}, {"$ref": "#/$defs/numeric"}]}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "common": {
+      "type": "object",
+      "required": ["features", "confidence", "method"],
+      "properties": {
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "method": {"type": "string", "minLength": 1},
+        "available": {"type": "boolean", "default": true}
+      }
+    },
+    "numeric": {
+      "allOf": [
+        {"$ref": "#/$defs/common"},
+        {"properties": {
+          "features": {
+            "oneOf": [
+              {"type": "number", "minimum": 0, "maximum": 1},
+              {"type": "array", "minItems": 1, "items": {"type": "number", "minimum": 0, "maximum": 1}}
+            ]
+          }
+        }}
+      ],
+      "unevaluatedProperties": false
+    },
+    "categorical": {
+      "allOf": [
+        {"$ref": "#/$defs/common"},
+        {"properties": {"features": {"type": "array", "items": {"type": "string"}}}
+      ],
+      "unevaluatedProperties": false
+    },
+    "tempo": {
+      "allOf": [
+        {"$ref": "#/$defs/common"},
+        {"properties": {"features": {"type": "number", "exclusiveMinimum": 0}}}
+      ],
+      "unevaluatedProperties": false
+    }
+  },
+  "additionalProperties": false
+}
