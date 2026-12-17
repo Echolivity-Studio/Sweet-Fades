@@ -6,7 +6,7 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Mapping
 
-from sweetfades.relationship import MODEL_VERSION
+from sweetfades.relationship import MODEL_VERSION, compare_fingerprints
 
 
 class RelationshipCache:
@@ -101,6 +101,33 @@ class RelationshipCache:
                 """,
                 (*key, model_version, payload),
             )
+
+    def get_or_compare(self, track_a: Mapping[str, Any],
+                       track_b: Mapping[str, Any]) -> dict[str, Any]:
+        """Return a cached pair result or calculate and persist it on a cache miss."""
+        cached = self.get(track_a, track_b)
+        if cached is not None:
+            return cached
+        result = compare_fingerprints(track_a, track_b)
+        self.put(track_a, track_b, result)
+        return result
+
+    def top_related(self, track: Mapping[str, Any],
+                    candidates: list[Mapping[str, Any]], *,
+                    limit: int = 10) -> list[dict[str, Any]]:
+        """Return top related candidates, reusing cached pair scores."""
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer.")
+        ranked: list[tuple[float, str, dict[str, Any]]] = []
+        for candidate in candidates:
+            if candidate.get("track_id") == track.get("track_id"):
+                continue
+            result = self.get_or_compare(track, candidate)
+            if result["status"] != "insufficient_data":
+                ranked.append((result["relationship_score"],
+                               str(candidate["track_id"]), result))
+        ranked.sort(key=lambda item: (-item[0], item[1]))
+        return [item[2] for item in ranked[:limit]]
 
     def invalidate_track(self, track_id: str) -> int:
         if not isinstance(track_id, str) or not track_id:
