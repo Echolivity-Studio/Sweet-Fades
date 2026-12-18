@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
+import subprocess
 from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -11,6 +13,7 @@ from urllib.request import Request, urlopen
 
 
 _ACOUSTICBRAINZ_BASE = "https://acousticbrainz.org/api/v1"
+_ACOUSTID_LOOKUP_URL = "https://api.acoustid.org/v2/lookup"
 _GETSONGBPM_BASE = "https://api.getsong.co"
 _MBID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
@@ -30,8 +33,27 @@ def _get_json(url: str, *, headers: Mapping[str, str] | None = None) -> Any:
         raise MetadataLookupError(f"External metadata request failed: {exc}") from exc
 
 
+def _post_json(url: str, fields: Mapping[str, str], *, headers: Mapping[str, str] | None = None) -> Any:
+    body = urlencode(fields).encode("utf-8")
+    request = Request(
+        url,
+        data=body,
+        headers={
+            "User-Agent": "Sweet-Fades/0.1.0",
+            "Content-Type": "application/x-www-form-urlencoded",
+            **(headers or {}),
+        },
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError) as exc:
+        raise MetadataLookupError(f"External metadata request failed: {exc}") from exc
+
+
 def lookup_acousticbrainz(recording_mbid: str) -> dict[str, Any]:
-    """Fetch the historical AcousticBrainz low-level analysis for a MusicBrainz recording ID."""
+    """Fetch historical AcousticBrainz low-level analysis for a MusicBrainz recording ID."""
     if not _MBID_RE.fullmatch(recording_mbid):
         raise ValueError("recording_mbid must be a valid MusicBrainz recording UUID")
     url = f"{_ACOUSTICBRAINZ_BASE}/{recording_mbid.lower()}/low-level"
@@ -45,6 +67,58 @@ def lookup_acousticbrainz(recording_mbid: str) -> dict[str, Any]:
         "retrieved_from": url,
         "data": dict(payload),
         "authority": "historical community-submitted analysis; unverified",
+    }
+
+
+def identify_acoustid(
+    audio_path: str,
+    *,
+    app_key: str | None = None,
+    user_key: str | None = None,
+) -> dict[str, Any]:
+    """Identify a local audio file via fpcalc + AcoustID; audio itself is not uploaded."""
+    application_key = app_key or os.environ.get("ACOUSTID_APP_KEY")
+    personal_key = user_key or os.environ.get("ACOUSTID_USER_KEY")
+    if not application_key:
+        raise ValueError("Set ACOUSTID_APP_KEY to your registered AcoustID application key")
+    if not personal_key:
+        raise ValueError("Set ACOUSTID_USER_KEY to your AcoustID user key")
+    executable = shutil.which("fpcalc")
+    if not executable:
+        raise MetadataLookupError("fpcalc was not found; install Chromaprint and add fpcalc to PATH")
+    try:
+        process = subprocess.run(
+            [executable, "-json", audio_path],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        fingerprint = json.loads(process.stdout)
+    except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+        raise MetadataLookupError(f"Could not fingerprint audio with fpcalc: {exc}") from exc
+    duration = fingerprint.get("duration")
+    chromaprint = fingerprint.get("fingerprint")
+    if not isinstance(duration, (int, float)) or duration <= 0 or not chromaprint:
+        raise MetadataLookupError("fpcalc returned incomplete duration/fingerprint data")
+    payload = _post_json(
+        _ACOUSTID_LOOKUP_URL,
+        {
+            "format": "json",
+            "duration": str(int(round(duration))),
+            "fingerprint": str(chromaprint),
+            "meta": "recordings+sources",
+        },
+        headers={"Acoustid-App-Key": application_key, "Acoustid-User-Key": personal_key},
+    )
+    if not isinstance(payload, Mapping) or payload.get("status") != "ok":
+        raise MetadataLookupError(f"AcoustID lookup failed: {payload}")
+    return {
+        "provider": "acoustid",
+        "status": "found" if payload.get("results") else "not_found",
+        "duration_seconds": duration,
+        "results": payload.get("results", []),
+        "authority": "community-submitted audio fingerprint identity; verify recording match",
     }
 
 
