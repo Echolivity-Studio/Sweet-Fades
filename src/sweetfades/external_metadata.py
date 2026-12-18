@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 import json
 import os
 import re
 import shutil
 import subprocess
-from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
