@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -67,3 +68,40 @@ def test_getsongbpm_not_found_is_explicit(monkeypatch):
     result = external_metadata.lookup_getsongbpm("Artist", "Unknown", api_key="test")
     assert result["status"] == "not_found"
     assert result["candidates"] == []
+
+
+def test_acoustid_requires_both_keys(monkeypatch):
+    monkeypatch.delenv("ACOUSTID_APP_KEY", raising=False)
+    monkeypatch.delenv("ACOUSTID_USER_KEY", raising=False)
+    with pytest.raises(ValueError, match="ACOUSTID_APP_KEY"):
+        external_metadata.identify_acoustid("track.opus")
+
+
+def test_acoustid_runs_fpcalc_and_posts_only_fingerprint(monkeypatch):
+    captured = {}
+    monkeypatch.setenv("ACOUSTID_APP_KEY", "app-key")
+    monkeypatch.setenv("ACOUSTID_USER_KEY", "user-key")
+    monkeypatch.setattr(external_metadata.shutil, "which", lambda name: "/usr/bin/fpcalc")
+    monkeypatch.setattr(
+        external_metadata.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            stdout=json.dumps({"duration": 215.4, "fingerprint": "chromaprint-data"})
+        ),
+    )
+
+    def fake_post(url, fields, *, headers=None):
+        captured["url"] = url
+        captured["fields"] = fields
+        captured["headers"] = headers
+        return {"status": "ok", "results": [{"recordings": [{"id": "mbid"}]}]}
+
+    monkeypatch.setattr(external_metadata, "_post_json", fake_post)
+    result = external_metadata.identify_acoustid("track.opus")
+
+    assert result["provider"] == "acoustid"
+    assert result["status"] == "found"
+    assert captured["fields"]["fingerprint"] == "chromaprint-data"
+    assert captured["fields"]["duration"] == "215"
+    assert captured["headers"]["Acoustid-App-Key"] == "app-key"
+    assert captured["headers"]["Acoustid-User-Key"] == "user-key"
