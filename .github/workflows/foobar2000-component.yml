@@ -1,0 +1,39 @@
+name: foobar2000 native component CI
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "foobar2000/**"
+      - ".github/workflows/foobar2000-component.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "foobar2000/**"
+      - ".github/workflows/foobar2000-component.yml"
+
+jobs:
+  build-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download official foobar2000 SDK
+        shell: pwsh
+        run: |
+          $sdkVersion = "2026-12-03"
+          $archive = Join-Path $env:RUNNER_TEMP "foobar2000-sdk.7z"
+          $sdkRoot = Join-Path $env:RUNNER_TEMP "foobar2000-sdk"
+          Invoke-WebRequest -Uri "https://www.foobar2000.org/downloads/SDK-$sdkVersion.7z" -OutFile $archive
+          New-Item -ItemType Directory -Force -Path $sdkRoot | Out-Null
+          7z x $archive "-o$sdkRoot" -y
+          if (-not (Test-Path (Join-Path $sdkRoot "pfc"))) {
+            throw "SDK archive did not extract to the expected root."
+          }
+          "FB2K_SDK_ROOT=$sdkRoot" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Configure x64 component
+        run: cmake -S foobar2000 -B build/foobar2000 -A x64 -DFB2K_SDK_ROOT="$env:FB2K_SDK_ROOT"
+
+      - name: Build component
+        run: cmake --build build/foobar2000 --config Release --parallel
