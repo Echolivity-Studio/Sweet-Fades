@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from sweetfades.analyzer import analyze_wav
-from sweetfades.external_metadata import lookup_external_metadata
+from sweetfades.external_metadata import identify_acoustid, lookup_external_metadata
 from sweetfades.media import fingerprint_media
 from sweetfades.relationship import compare_fingerprints
 from sweetfades.relationship_cache import RelationshipCache
@@ -63,6 +63,13 @@ def main() -> int:
     metadata.add_argument("--getsongbpm-api-key", help="Optional; GETSONGBPM_API_KEY is preferred")
     metadata.add_argument("--pretty", action="store_true")
 
+    identify = sub.add_parser(
+        "identify",
+        help="Identify a local audio file through Chromaprint and the AcoustID database",
+    )
+    identify.add_argument("file")
+    identify.add_argument("--pretty", action="store_true")
+
     args = parser.parse_args()
     try:
         if args.command == "analyze":
@@ -81,6 +88,8 @@ def main() -> int:
                 title=args.title,
                 getsongbpm_api_key=args.getsongbpm_api_key,
             )
+        elif args.command == "identify":
+            result = identify_acoustid(args.file)
         else:
             track_a = _read_fingerprint(args.fingerprint_a)
             track_b = _read_fingerprint(args.fingerprint_b)
