@@ -2,14 +2,14 @@
 
 Adaptive, music-aware transitions for foobar2000.
 
-**Status:** R0.4 — relationship engine and first audio fingerprint extractor (prototype)
+**Status:** R0.5 — baseline audio fingerprints, weighted relationships and external metadata adapters (prototype)
 
 Sweet Fades is designed as two cooperating pieces:
 
 1. **Analysis engine** — a standalone process that analyses audio and emits versioned JSON metadata.
 2. **foobar2000 component** — a native C++20 x64 component that will request analysis results and eventually schedule adaptive transitions.
 
-R0.1 established the external engine contract; R0.3 added weighted track relationships and a version-aware SQLite cache; R0.4 adds the first audio-derived fingerprint extractor. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
+R0.1 established the external engine contract; R0.3 added weighted track relationships and a version-aware SQLite cache; R0.4 adds the first audio-derived fingerprint extractor; R0.5 adds optional read-only enrichment from external music databases. It does **not** implement playback transitions or claim to reproduce Plexamp's proprietary/internal algorithm.
 
 ## Current capabilities
 
@@ -20,6 +20,9 @@ R0.1 established the external engine contract; R0.3 added weighted track relatio
 - Extract a baseline audio fingerprint: 32-band spectral profile, RMS energy profile, onset-envelope rhythm profile and coarse tempo estimate.
 - Compare fingerprints using weighted, confidence-aware relationship scoring.
 - Cache pairwise relationship results in SQLite and retrieve cached top-K related tracks.
+- Query historical AcousticBrainz low-level analysis by MusicBrainz recording MBID.
+- Search GetSongBPM for BPM/key candidates using an optional API key.
+- Keep external evidence separate from locally computed fingerprints; ambiguous catalogue matches are never silently accepted.
 - Run without modifying audio files or foobar2000 playlists.
 
 Float WAV, EBU R128/BS.1770 loudness, reliable beat grids, genre/mood/key/structure recognition, intro/outro classification, directional transition scoring and playback integration are future work. The current tempo and timbre descriptors are baselines, not perceptually validated classifiers.
@@ -36,6 +39,19 @@ sweet-fades compare "track-a.json" "track-b.json" --cache ".\sweet-fades.sqlite"
 pytest
 ```
 
+## External metadata lookup
+
+```powershell
+# Historical AcousticBrainz analysis (requires a MusicBrainz recording MBID)
+sweet-fades metadata --recording-mbid "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" --pretty
+
+# GetSongBPM search (register an API key and configure the backlink first)
+$env:GETSONGBPM_API_KEY = "your-key"
+sweet-fades metadata --artist "Artist Name" --title "Track Title" --pretty
+```
+
+See [docs/EXTERNAL-METADATA.md](docs/EXTERNAL-METADATA.md) for provider limitations, API terms, and data-integrity rules. AcousticBrainz is a discontinued historical archive, not a trusted source of ground truth. GetSongBPM requires a free API key and a backlink. External results are evidence only; they never overwrite local analysis.
+
 ## Project layout
 
 - `src/sweetfades/` — external analysis engine and CLI
@@ -44,6 +60,7 @@ pytest
 - `docs/R0.1.md` — initial scope, acceptance criteria and known limits
 - `docs/AUDIO-FINGERPRINT-V1.md` — current audio feature definitions and limitations
 - `docs/COMPRESSED-AUDIO.md` — optional FFmpeg decoding for compressed formats
+- `docs/EXTERNAL-METADATA.md` — external metadata providers and safeguards
 - `docs/RELATIONSHIP-ENGINE-V1.md` — weighted relationship model
 - `tests/` — deterministic unit tests
 
@@ -53,7 +70,8 @@ pytest
 - The foobar2000 component must remain responsive; no long-running analysis on the playback thread.
 - Missing or stale analysis must degrade to ordinary gapless playback, never a broken transition.
 - The engine protocol is versioned and validated.
-- No network service, cloud dependency, telemetry or account is required.
+- Network enrichment is optional and never required for local analysis or playback.
+- External provider data is provenance-tagged and cannot silently replace local measurements.
 
 ## License
 
