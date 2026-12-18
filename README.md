@@ -20,6 +20,7 @@ R0.1 established the external engine contract; R0.3 added weighted track relatio
 - Extract a baseline audio fingerprint: 32-band spectral profile, RMS energy profile, onset-envelope rhythm profile and coarse tempo estimate.
 - Compare fingerprints using weighted, confidence-aware relationship scoring.
 - Cache pairwise relationship results in SQLite and retrieve cached top-K related tracks.
+- Identify local audio through the community-submitted AcoustID fingerprint database (external Chromaprint/fpcalc required).
 - Query historical AcousticBrainz low-level analysis by MusicBrainz recording MBID.
 - Search GetSongBPM for BPM/key candidates using an optional API key.
 - Keep external evidence separate from locally computed fingerprints; ambiguous catalogue matches are never silently accepted.
@@ -42,6 +43,11 @@ pytest
 ## External metadata lookup
 
 ```powershell
+# AcoustID identity lookup (install Chromaprint/fpcalc and configure both keys)
+$env:ACOUSTID_APP_KEY = "your-application-key"
+$env:ACOUSTID_USER_KEY = "your-personal-user-key"
+sweet-fades identify "C:\Music\example.opus" --pretty
+
 # Historical AcousticBrainz analysis (requires a MusicBrainz recording MBID)
 sweet-fades metadata --recording-mbid "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" --pretty
 
@@ -50,7 +56,7 @@ $env:GETSONGBPM_API_KEY = "your-key"
 sweet-fades metadata --artist "Artist Name" --title "Track Title" --pretty
 ```
 
-See [docs/EXTERNAL-METADATA.md](docs/EXTERNAL-METADATA.md) for provider limitations, API terms, and data-integrity rules. AcousticBrainz is a discontinued historical archive, not a trusted source of ground truth. GetSongBPM requires a free API key and a backlink. External results are evidence only; they never overwrite local analysis.
+See [docs/EXTERNAL-METADATA.md](docs/EXTERNAL-METADATA.md) for provider limitations, API terms, and data-integrity rules. AcousticBrainz is a discontinued historical archive, not a trusted source of ground truth. AcoustID identifies recordings; GetSongBPM supplies BPM/key catalogue candidates. External results are evidence only; they never overwrite local analysis.
 
 ## Project layout
 
