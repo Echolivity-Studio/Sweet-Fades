@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from collections.abc import Mapping
-
 import json
 import os
 import re
 import shutil
 import subprocess
+from collections.abc import Mapping
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -106,7 +105,7 @@ def identify_acoustid(
         _ACOUSTID_LOOKUP_URL,
         {
             "format": "json",
-            "duration": str(int(round(duration))),
+            "duration": str(round(duration)),
             "fingerprint": str(chromaprint),
             "meta": "recordings+sources",
         },
