@@ -11,7 +11,6 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-
 _ACOUSTICBRAINZ_BASE = "https://acousticbrainz.org/api/v1"
 _ACOUSTID_LOOKUP_URL = "https://api.acoustid.org/v2/lookup"
 _GETSONGBPM_BASE = "https://api.getsong.co"
