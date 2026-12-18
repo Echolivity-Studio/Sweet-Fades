@@ -3,11 +3,10 @@
 
 #include <SDK/foobar2000.h>
 
-#include <condition_variable>
+#include <array>
+#include <atomic>
+#include <cstddef>
 #include <cstdint>
-#include <mutex>
-#include <queue>
-#include <string>
 #include <thread>
 
 namespace sweet_fades {
@@ -25,49 +24,55 @@ struct playback_event {
     double position_seconds = 0.0;
 };
 
+// Single-producer/single-consumer ring. foobar2000 playback notifications are
+// delivered serially; the worker is the sole consumer. No allocation, mutex,
+// filesystem access, or waiting occurs in the callback path.
 class event_worker {
 public:
-    void start() {
-        std::lock_guard<std::mutex> lock(mutex_);
-        if (running_) return;
-        stopping_ = false;
-        running_ = true;
-        thread_ = std::thread([this] { run(); });
-        log("Sweet Fades: background observer started");
+    void start() noexcept {
+        if (running_.exchange(true, std::memory_order_acq_rel)) return;
+        stopping_.store(false, std::memory_order_release);
+        try {
+            thread_ = std::thread([this] { run(); });
+            log("Sweet Fades: background observer started");
+        } catch (...) {
+            running_.store(false, std::memory_order_release);
+            log("Sweet Fades: could not start background observer");
+        }
     }
 
     void stop() noexcept {
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            if (!running_) return;
-            stopping_ = true;
-        }
-        condition_.notify_one();
+        if (!running_.exchange(false, std::memory_order_acq_rel)) return;
+        stopping_.store(true, std::memory_order_release);
+        head_.notify_all();
         if (thread_.joinable()) thread_.join();
-        {
-            std::lock_guard<std::mutex> lock(mutex_);
-            running_ = false;
-            queue_ = {};
-        }
+        tail_.store(head_.load(std::memory_order_acquire), std::memory_order_release);
         log("Sweet Fades: background observer stopped");
     }
 
     void enqueue(playback_event event) noexcept {
-        try {
-            {
-                std::lock_guard<std::mutex> lock(mutex_);
-                if (!running_ || stopping_) return;
-                constexpr std::size_t max_pending_events = 64;
-                if (queue_.size() == max_pending_events) queue_.pop();
-                queue_.push(event);
-            }
-            condition_.notify_one();
-        } catch (...) {
-            // Playback notifications must never propagate exceptions into foobar2000.
+        if (!running_.load(std::memory_order_acquire) ||
+            stopping_.load(std::memory_order_acquire)) return;
+
+        const auto head = head_.load(std::memory_order_relaxed);
+        const auto next = increment(head);
+        if (next == tail_.load(std::memory_order_acquire)) {
+            // Queue full: drop the newest diagnostic event; never block playback.
+            return;
         }
+
+        events_[head] = event;
+        head_.store(next, std::memory_order_release);
+        head_.notify_one();
     }
 
 private:
+    static constexpr std::size_t capacity = 64;
+
+    static std::size_t increment(std::size_t value) noexcept {
+        return (value + 1) % capacity;
+    }
+
     static void log(const char* message) noexcept {
         OutputDebugStringA(message);
         OutputDebugStringA("\n");
@@ -75,14 +80,17 @@ private:
 
     void run() noexcept {
         for (;;) {
-            playback_event event{};
-            {
-                std::unique_lock<std::mutex> lock(mutex_);
-                condition_.wait(lock, [this] { return stopping_ || !queue_.empty(); });
-                if (stopping_ && queue_.empty()) break;
-                event = queue_.front();
-                queue_.pop();
+            const auto tail = tail_.load(std::memory_order_relaxed);
+            const auto head = head_.load(std::memory_order_acquire);
+
+            if (tail == head) {
+                if (stopping_.load(std::memory_order_acquire)) break;
+                head_.wait(head, std::memory_order_acquire);
+                continue;
             }
+
+            const auto event = events_[tail];
+            tail_.store(increment(tail), std::memory_order_release);
 
             switch (event.kind) {
             case event_kind::playback_starting: log("Sweet Fades: playback starting"); break;
@@ -94,12 +102,12 @@ private:
         }
     }
 
-    std::mutex mutex_;
-    std::condition_variable condition_;
-    std::queue<playback_event> queue_;
+    std::array<playback_event, capacity> events_{};
+    std::atomic<std::size_t> head_{0};
+    std::atomic<std::size_t> tail_{0};
+    std::atomic<bool> running_{false};
+    std::atomic<bool> stopping_{false};
     std::thread thread_;
-    bool running_ = false;
-    bool stopping_ = false;
 };
 
 event_worker g_worker;
