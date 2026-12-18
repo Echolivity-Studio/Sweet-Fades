@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from sweetfades.analyzer import analyze_wav
+from sweetfades.external_metadata import lookup_external_metadata
 from sweetfades.media import fingerprint_media
 from sweetfades.relationship import compare_fingerprints
 from sweetfades.relationship_cache import RelationshipCache
@@ -52,6 +53,16 @@ def main() -> int:
     compare.add_argument("--cache", help="Optional SQLite relationship cache path")
     compare.add_argument("--pretty", action="store_true")
 
+    metadata = sub.add_parser(
+        "metadata",
+        help="Look up external BPM/key evidence without changing local fingerprints",
+    )
+    metadata.add_argument("--recording-mbid", help="MusicBrainz recording UUID for AcousticBrainz")
+    metadata.add_argument("--artist", help="Artist name for GetSongBPM")
+    metadata.add_argument("--title", help="Track title for GetSongBPM")
+    metadata.add_argument("--getsongbpm-api-key", help="Optional; GETSONGBPM_API_KEY is preferred")
+    metadata.add_argument("--pretty", action="store_true")
+
     args = parser.parse_args()
     try:
         if args.command == "analyze":
@@ -63,6 +74,13 @@ def main() -> int:
             )
         elif args.command == "fingerprint":
             result = fingerprint_media(args.file, track_id=args.track_id)
+        elif args.command == "metadata":
+            result = lookup_external_metadata(
+                recording_mbid=args.recording_mbid,
+                artist=args.artist,
+                title=args.title,
+                getsongbpm_api_key=args.getsongbpm_api_key,
+            )
         else:
             track_a = _read_fingerprint(args.fingerprint_a)
             track_b = _read_fingerprint(args.fingerprint_b)
@@ -70,7 +88,7 @@ def main() -> int:
                 result = RelationshipCache(args.cache).get_or_compare(track_a, track_b)
             else:
                 result = compare_fingerprints(track_a, track_b)
-    except (OSError, TypeError, ValueError) as exc:
+    except (OSError, TypeError, ValueError, RuntimeError) as exc:
         print(f"sweet-fades: error: {exc}", file=sys.stderr)
         return 2
 
