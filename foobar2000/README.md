@@ -38,8 +38,8 @@ Remove the component directory to uninstall.
 
 ## Safety properties
 
-- Playback callbacks only enqueue small event records.
-- The queue is bounded to 64 events; overflow discards the oldest pending diagnostic event.
+- Playback callbacks only enqueue small event records into a preallocated ring (no heap allocation or blocking wait).
+- The handoff is a fixed-size 64-slot single-producer/single-consumer ring; overflow drops the newest diagnostic event.
 - No filesystem, network, process, database, or audio work occurs in the callback.
 - The worker is started/stopped by foobar2000's init/quit lifecycle and joined on shutdown.
 - The observer has no playback-control side effects.
